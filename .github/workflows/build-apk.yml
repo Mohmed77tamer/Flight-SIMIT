@@ -1,10 +1,12 @@
-herename: Build Android APK
+name: Build Android APK
 
 on:
   push:
-    branches: [ "**" ]
+    branches:
+      - "**"
   pull_request:
-    branches: [ "**" ]
+    branches:
+      - "**"
   workflow_dispatch:
 
 jobs:
@@ -15,18 +17,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP archives and prepare Android project
+      - name: Prepare Android project
         run: |
           set -e
           mkdir -p _extracted
-          shopt -s nullglob
-          zips=( *.zip )
-          if [ ${#zips[@]} -gt 0 ]; then
-            for z in "${zips[@]}"; do
+          for z in *.zip; do
+            if [ -f "$z" ]; then
               echo "Extracting $z..."
               unzip -o "$z" -d _extracted || true
-            done
-          fi
+            fi
+          done
 
           if [ -d "_extracted/project_archive/app" ]; then
             cp -rn _extracted/project_archive/* . 2>/dev/null || true
@@ -37,550 +37,175 @@ jobs:
           fi
 
           if [ ! -f "app/build.gradle.kts" ]; then
-            echo "Generating Android project structure on runner..."
             mkdir -p app/src/main/assets app/src/main/java/com/boyiolye/flightsim app/src/main/res/values
 
             cat << 'EOF' > settings.gradle.kts
-pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-rootProject.name = "AeroSim3D"
-include(":app")
-EOF
+            pluginManagement {
+              repositories {
+                google()
+                mavenCentral()
+                gradlePluginPortal()
+              }
+            }
+            dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                google()
+                mavenCentral()
+              }
+            }
+            rootProject.name = "AeroSim3D"
+            include(":app")
+            EOF
 
             cat << 'EOF' > build.gradle.kts
-plugins {
-    id("com.android.application") version "8.7.2" apply false
-    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-}
-EOF
+            plugins {
+              id("com.android.application") version "8.7.2" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+            }
+            EOF
 
             cat << 'EOF' > gradle.properties
-org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-android.useAndroidX=true
-kotlin.code.style=official
-EOF
+            org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+            android.useAndroidX=true
+            kotlin.code.style=official
+            EOF
 
             cat << 'EOF' > app/build.gradle.kts
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-}
-android {
-    namespace = "com.boyiolye.flightsim"
-    compileSdk = 34
-    defaultConfig {
-        applicationId = "com.boyiolye.flightsim"
-        minSdk = 24
-        targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-p1"
-    }
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-}
-dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-}
-EOF
-
-            cat << 'EOF' > app/proguard-rules.pro
-# Add project specific ProGuard rules here.
-EOF
+            plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+            }
+            android {
+              namespace = "com.boyiolye.flightsim"
+              compileSdk = 34
+              defaultConfig {
+                applicationId = "com.boyiolye.flightsim"
+                minSdk = 24
+                targetSdk = 34
+                versionCode = 1
+                versionName = "0.1.0-p1"
+              }
+              compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                jvmTarget = "17"
+              }
+            }
+            dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+            }
+            EOF
 
             cat << 'EOF' > app/src/main/res/values/strings.xml
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">AeroSim 3D</string>
-</resources>
-EOF
+            <?xml version="1.0" encoding="utf-8"?>
+            <resources>
+              <string name="app_name">AeroSim 3D</string>
+            </resources>
+            EOF
 
             cat << 'EOF' > app/src/main/AndroidManifest.xml
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
-    <application
-        android:allowBackup="true"
-        android:label="@string/app_name"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.AppCompat.NoActionBar"
-        android:usesCleartextTraffic="true">
-        <activity
-            android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:exported="true"
-            android:screenOrientation="landscape">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
-</manifest>
-EOF
+            <?xml version="1.0" encoding="utf-8"?>
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                android:label="@string/app_name"
+                android:theme="@style/Theme.AppCompat.NoActionBar"
+                android:usesCleartextTraffic="true">
+                <activity
+                  android:name=".MainActivity"
+                  android:configChanges="orientation|screenSize|keyboardHidden"
+                  android:exported="true"
+                  android:screenOrientation="landscape">
+                  <intent-filter>
+                    <action android:name="android.intent.action.MAIN" />
+                    <category android:name="android.intent.category.LAUNCHER" />
+                  </intent-filter>
+                </activity>
+              </application>
+            </manifest>
+            EOF
 
             cat << 'EOF' > app/src/main/java/com/boyiolye/flightsim/MainActivity.kt
-package com.boyiolye.flightsim
+            package com.boyiolye.flightsim
 
-import android.annotation.SuppressLint
-import android.os.Bundle
-import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
-import android.webkit.WebChromeClient
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.appcompat.app.AppCompatActivity
+            import android.annotation.SuppressLint
+            import android.os.Bundle
+            import android.webkit.WebChromeClient
+            import android.webkit.WebSettings
+            import android.webkit.WebView
+            import android.webkit.WebViewClient
+            import androidx.appcompat.app.AppCompatActivity
 
-class MainActivity : AppCompatActivity() {
-    private lateinit var webView: WebView
+            class MainActivity : AppCompatActivity() {
+              private lateinit var webView: WebView
 
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        webView = WebView(this)
-        setContentView(webView)
-        hideSystemBars()
-        val settings = webView.settings
-        settings.javaScriptEnabled = true
-        settings.domStorageEnabled = true
-        settings.allowFileAccess = true
-        settings.mediaPlaybackRequiresUserGesture = false
-        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-        settings.builtInZoomControls = false
-        settings.displayZoomControls = false
-        webView.webViewClient = WebViewClient()
-        webView.webChromeClient = WebChromeClient()
-        webView.loadUrl("file:///android_asset/index.html")
-    }
-
-    private fun hideSystemBars() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            window.insetsController?.let { controller ->
-                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                controller.systemBarsBehavior =
-                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                super.onCreate(savedInstanceState)
+                webView = WebView(this)
+                setContentView(webView)
+                val settings = webView.settings
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                webView.webViewClient = WebViewClient()
+                webView.webChromeClient = WebChromeClient()
+                webView.loadUrl("file:///android_asset/index.html")
+              }
             }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                View.SYSTEM_UI_FLAG_FULLSCREEN
-                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                )
-        }
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            hideSystemBars()
-        }
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (this::webView.isInitialized && webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
-        }
-    }
-}
-EOF
+            EOF
 
             cat << 'EOF' > app/src/main/assets/index.html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AeroSim 3D - Milestone 1 (Core Scene, Physics & HUD)</title>
-  <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #87b7e8; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
-    #hud { position: fixed; inset: 0; pointer-events: none; color: #f4f8ff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
-    .hud-panel { background: rgba(12, 18, 28, 0.52); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; padding: 10px 12px; }
-    #top-left { position: absolute; top: 14px; left: 14px; min-width: 185px; }
-    #top-right { position: absolute; top: 14px; right: 14px; text-align: right; font-size: 12px; line-height: 1.45; max-width: 260px; }
-    .telemetry-row { display: flex; justify-content: space-between; gap: 14px; font-size: 13px; margin: 3px 0; font-variant-numeric: tabular-nums; }
-    .telemetry-label { color: #a9bdd6; }
-    .telemetry-value { font-weight: 600; }
-    #status-banner { margin-top: 6px; padding: 3px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-align: center; background: rgba(56, 142, 60, 0.65); }
-    #status-banner.stall { background: rgba(211, 47, 47, 0.85); }
-    #status-banner.airborne { background: rgba(2, 119, 189, 0.72); }
-    #horizon-container { position: absolute; top: 50%; left: 50%; width: 180px; height: 180px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.55); overflow: hidden; background: rgba(10, 16, 26, 0.25); }
-    #horizon-inner { position: relative; width: 100%; height: 100%; transform-origin: center center; }
-    #horizon-sky { position: absolute; left: -50%; top: -150%; width: 200%; height: 200%; background: rgba(52, 132, 214, 0.45); border-bottom: 2px solid #ffffff; }
-    #horizon-ground { position: absolute; left: -50%; top: 50%; width: 200%; height: 200%; background: rgba(110, 82, 48, 0.48); }
-    #horizon-reticle { position: absolute; top: 50%; left: 50%; width: 72px; height: 2px; background: #ffd54f; transform: translate(-50%, -50%); }
-    #horizon-reticle::after { content: ""; position: absolute; left: 50%; top: -4px; width: 6px; height: 6px; border-radius: 50%; background: #ffd54f; transform: translateX(-50%); }
-    #bottom-left { position: absolute; bottom: 14px; left: 14px; width: 190px; }
-    .bar-track { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.16); border-radius: 4px; overflow: hidden; margin-top: 4px; margin-bottom: 8px; }
-    .bar-fill { height: 100%; width: 0%; background: #4fc3f7; }
-    #touch-controls { position: fixed; inset: 0; pointer-events: none; }
-    .touch-btn { position: absolute; pointer-events: auto; background: rgba(16, 24, 38, 0.55); border: 1px solid rgba(255, 255, 255, 0.28); color: #ffffff; border-radius: 8px; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-align: center; }
-    .touch-btn.active { background: rgba(79, 195, 247, 0.45); border-color: #81d4fa; }
-    #btn-pitch-up { bottom: 118px; left: 215px; width: 54px; height: 44px; }
-    #btn-pitch-dn { bottom: 66px; left: 215px; width: 54px; height: 44px; }
-    #btn-roll-l  { bottom: 66px; left: 155px; width: 54px; height: 44px; }
-    #btn-roll-r  { bottom: 66px; left: 275px; width: 54px; height: 44px; }
-    #btn-thr-up  { bottom: 118px; right: 16px; width: 64px; height: 44px; }
-    #btn-thr-dn  { bottom: 66px; right: 16px; width: 64px; height: 44px; }
-    #btn-gear    { bottom: 14px; right: 16px; width: 64px; height: 40px; }
-    #btn-flap    { bottom: 14px; right: 88px; width: 64px; height: 40px; }
-    #btn-reset   { bottom: 14px; right: 160px; width: 64px; height: 40px; }
-  </style>
-</head>
-<body>
-  <div id="canvas-container"></div>
-  <div id="hud">
-    <div id="top-left" class="hud-panel">
-      <div class="telemetry-row"><span class="telemetry-label">IAS</span><span id="val-ias" class="telemetry-value">0 kt</span></div>
-      <div class="telemetry-row"><span class="telemetry-label">ALT</span><span id="val-alt" class="telemetry-value">0 ft</span></div>
-      <div class="telemetry-row"><span class="telemetry-label">V/S</span><span id="val-vs" class="telemetry-value">0 fpm</span></div>
-      <div class="telemetry-row"><span class="telemetry-label">HDG</span><span id="val-hdg" class="telemetry-value">000°</span></div>
-      <div id="status-banner">ON GROUND</div>
-    </div>
-    <div id="horizon-container">
-      <div id="horizon-inner">
-        <div id="horizon-sky"></div>
-        <div id="horizon-ground"></div>
-      </div>
-      <div id="horizon-reticle"></div>
-    </div>
-    <div id="bottom-left" class="hud-panel">
-      <div class="telemetry-row"><span class="telemetry-label">THROTTLE</span><span id="val-thr" class="telemetry-value">0%</span></div>
-      <div class="bar-track"><div id="bar-thr" class="bar-fill"></div></div>
-      <div class="telemetry-row"><span class="telemetry-label">FLAPS</span><span id="val-flaps" class="telemetry-value">0°</span></div>
-      <div class="telemetry-row"><span class="telemetry-label">GEAR</span><span id="val-gear" class="telemetry-value">DOWN</span></div>
-      <div class="telemetry-row"><span class="telemetry-label">BRAKES</span><span id="val-brake" class="telemetry-value">OFF</span></div>
-    </div>
-    <div id="top-right" class="hud-panel">
-      <div><strong>AeroSim 3D — Prompt 1</strong></div>
-      <div>W/S or ↑/↓: Pitch</div>
-      <div>A/D or ←/→: Roll &amp; Rudder</div>
-      <div>Shift / Ctrl: Throttle Up / Down</div>
-      <div>F: Flaps | G: Gear | B: Brake | R: Reset</div>
-    </div>
-  </div>
-  <div id="touch-controls">
-    <div id="btn-pitch-up" class="touch-btn" data-control="pitchUp">PITCH DN</div>
-    <div id="btn-pitch-dn" class="touch-btn" data-control="pitchDown">PITCH UP</div>
-    <div id="btn-roll-l" class="touch-btn" data-control="rollLeft">ROLL L</div>
-    <div id="btn-roll-r" class="touch-btn" data-control="rollRight">ROLL R</div>
-    <div id="btn-thr-up" class="touch-btn" data-control="throttleUp">THR +</div>
-    <div id="btn-thr-dn" class="touch-btn" data-control="throttleDown">THR -</div>
-    <div id="btn-flap" class="touch-btn" data-action="flap">FLAPS</div>
-    <div id="btn-gear" class="touch-btn" data-action="gear">GEAR</div>
-    <div id="btn-reset" class="touch-btn" data-action="reset">RESET</div>
-  </div>
-  <script type="importmap">
-    { "imports": { "three": "https://unpkg.com/three@0.169.0/build/three.module.js" } }
-  </script>
-  <script type="module">
-    import * as THREE from 'three';
-    const MPS_TO_KNOTS = 1.943844, M_TO_FEET = 3.28084, GRAVITY = 9.81;
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x88b8e8);
-    scene.fog = new THREE.FogExp2(0x98c2ea, 0.00018);
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 8000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.appendChild(renderer.domElement);
-    scene.add(new THREE.HemisphereLight(0xdbeeff, 0x5d6b45, 0.85));
-    const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.1);
-    sunLight.position.set(320, 460, 240);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 1600;
-    const sExt = 260;
-    sunLight.shadow.camera.left = -sExt; sunLight.shadow.camera.right = sExt;
-    sunLight.shadow.camera.top = sExt; sunLight.shadow.camera.bottom = -sExt;
-    scene.add(sunLight, sunLight.target);
-
-    function createTerrainTexture() {
-      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-      const ctx = c.getContext('2d'); ctx.fillStyle = '#4f6d3b'; ctx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 6500; i++) {
-        const x = Math.random() * 512, y = Math.random() * 512, r = 1 + Math.random() * 4, s = Math.random();
-        ctx.fillStyle = s < 0.45 ? 'rgba(68,96,48,0.35)' : s < 0.85 ? 'rgba(96,118,62,0.28)' : 'rgba(128,112,74,0.25)';
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(140, 140); tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    function getTerrainHeight(x, z) {
-      const d = Math.hypot(Math.max(0, Math.abs(x) - 35), Math.max(0, Math.abs(z) - 950));
-      const b = THREE.MathUtils.smoothstep(d, 15, 220);
-      return (Math.sin(x * 0.0022) * Math.cos(z * 0.0019) * 28 + Math.sin((x + z) * 0.0055) * 8 + Math.cos(x * 0.011 - z * 0.009) * 3) * b;
-    }
-
-    const groundGeo = new THREE.PlaneGeometry(14000, 14000, 180, 180);
-    groundGeo.rotateX(-Math.PI / 2);
-    const pAttr = groundGeo.attributes.position;
-    for (let i = 0; i < pAttr.count; i++) pAttr.setY(i, getTerrainHeight(pAttr.getX(i), pAttr.getZ(i)));
-    groundGeo.computeVertexNormals();
-    const groundMesh = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: createTerrainTexture(), roughness: 0.92, metalness: 0.03 }));
-    groundMesh.receiveShadow = true;
-    scene.add(groundMesh);
-
-    function createRunwayTexture() {
-      const c = document.createElement('canvas'); c.width = 512; c.height = 2048;
-      const ctx = c.getContext('2d'); ctx.fillStyle = '#2d3138'; ctx.fillRect(0, 0, 512, 2048);
-      for (let i = 0; i < 18000; i++) {
-        const v = 35 + Math.floor(Math.random() * 28);
-        ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.35)`;
-        ctx.fillRect(Math.random() * 512, Math.random() * 2048, 2, 2);
-      }
-      ctx.fillStyle = '#e5e9f0'; ctx.fillRect(16, 0, 12, 2048); ctx.fillRect(484, 0, 12, 2048);
-      for (let y = 30; y < 2000; y += 90) ctx.fillRect(248, y, 16, 48);
-      for (let i = 0; i < 6; i++) { ctx.fillRect(110 + i * 52, 90, 24, 150); ctx.fillRect(110 + i * 52, 1808, 24, 150); }
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      return tex;
-    }
-
-    const runwayGroup = new THREE.Group();
-    const apronMesh = new THREE.Mesh(new THREE.BoxGeometry(64, 0.35, 1920), new THREE.MeshStandardMaterial({ color: 0x3f454e, roughness: 0.9 }));
-    apronMesh.position.set(0, 0.05, 0); apronMesh.receiveShadow = true;
-    const runwayMesh = new THREE.Mesh(new THREE.BoxGeometry(44, 0.42, 1800), new THREE.MeshStandardMaterial({ map: createRunwayTexture(), roughness: 0.78, metalness: 0.05 }));
-    runwayMesh.position.set(0, 0.14, 0); runwayMesh.receiveShadow = true;
-    runwayGroup.add(apronMesh, runwayMesh);
-    const mMat = new THREE.MeshStandardMaterial({ color: 0xffb74d, roughness: 0.5 });
-    const mGeo = new THREE.BoxGeometry(0.8, 0.6, 0.8);
-    for (let z = -880; z <= 880; z += 80) {
-      const l = new THREE.Mesh(mGeo, mMat); l.position.set(-24, 0.4, z);
-      const r = new THREE.Mesh(mGeo, mMat); r.position.set(24, 0.4, z);
-      runwayGroup.add(l, r);
-    }
-    scene.add(runwayGroup);
-
-    const aircraft = new THREE.Group();
-    const fuseMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.32, metalness: 0.25 });
-    const accMat = new THREE.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.38, metalness: 0.2 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.55, metalness: 0.6 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1c2f42, roughness: 0.12, metalness: 0.8 });
-
-    const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.62, 7.6, 20), fuseMat);
-    fuselage.rotation.x = Math.PI / 2; fuselage.castShadow = true;
-    const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.8, 20), fuseMat);
-    noseCone.rotation.x = -Math.PI / 2; noseCone.position.set(0, 0, -4.7); noseCone.castShadow = true;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.22, 7.2), accMat); stripe.position.set(0, 0.05, -0.2);
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.52, 2.2), glassMat); canopy.position.set(0, 0.62, -1.6); canopy.rotation.x = 0.08; canopy.castShadow = true;
-    const mainWing = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.18, 1.75), fuseMat); mainWing.position.set(0, 0.35, -0.45); mainWing.castShadow = true;
-    const wTipL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.5), accMat); wTipL.position.set(-5.7, 0.6, -0.45); wTipL.rotation.z = 0.18;
-    const wTipR = wTipL.clone(); wTipR.position.x = 5.7; wTipR.rotation.z = -0.18;
-    const hStab = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.12, 0.95), fuseMat); hStab.position.set(0, 0.15, 3.35); hStab.castShadow = true;
-    const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.55, 1.25), accMat); vStab.position.set(0, 0.85, 3.25); vStab.rotation.x = -0.24; vStab.castShadow = true;
-    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 16), accMat); spinner.rotation.x = -Math.PI / 2; spinner.position.set(0, 0, -5.85);
-    const propellerGroup = new THREE.Group(); propellerGroup.position.set(0, 0, -5.65);
-    const bGeo = new THREE.BoxGeometry(0.16, 2.15, 0.04);
-    const b1 = new THREE.Mesh(bGeo, darkMat); const b2 = new THREE.Mesh(bGeo, darkMat); b2.rotation.z = Math.PI / 2;
-    propellerGroup.add(b1, b2);
-    aircraft.add(fuselage, noseCone, stripe, canopy, mainWing, wTipL, wTipR, hStab, vStab, spinner, propellerGroup);
-
-    const gearGroup = new THREE.Group();
-    const sGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.05, 10);
-    const wGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.18, 16); wGeo.rotateZ(Math.PI / 2);
-    const nStrut = new THREE.Mesh(sGeo, darkMat); nStrut.position.set(0, -0.82, -3.4);
-    const nWheel = new THREE.Mesh(wGeo, darkMat); nWheel.position.set(0, -1.28, -3.4); nWheel.castShadow = true;
-    const lStrut = new THREE.Mesh(sGeo, darkMat); lStrut.position.set(-1.35, -0.82, 0.35);
-    const lWheel = new THREE.Mesh(wGeo, darkMat); lWheel.position.set(-1.35, -1.28, 0.35); lWheel.castShadow = true;
-    const rStrut = new THREE.Mesh(sGeo, darkMat); rStrut.position.set(1.35, -0.82, 0.35);
-    const rWheel = new THREE.Mesh(wGeo, darkMat); rWheel.position.set(1.35, -1.28, 0.35); rWheel.castShadow = true;
-    gearGroup.add(nStrut, nWheel, lStrut, lWheel, rStrut, rWheel);
-    aircraft.add(gearGroup, aircraft);
-    scene.add(aircraft);
-
-    const state = { pos: new THREE.Vector3(0, 1.62, 760), vel: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, pitchRate: 0, rollRate: 0, yawRate: 0, throttle: 0, flapsDeg: 0, gearDown: true, gearExtension: 1, gearCompression: 0, brakes: false, onGround: true, stalled: false, propAngle: 0 };
-    const keys = {};
-    const touchHold = { pitchUp: false, pitchDown: false, rollLeft: false, rollRight: false, throttleUp: false, throttleDown: false };
-    function cycleFlaps() { const s = [0, 15, 30]; state.flapsDeg = s[(s.indexOf(state.flapsDeg) + 1) % s.length]; }
-    function toggleGear() { if (!state.onGround) state.gearDown = !state.gearDown; }
-    function resetAircraft() { Object.assign(state, { vel: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, pitchRate: 0, rollRate: 0, yawRate: 0, throttle: 0, flapsDeg: 0, gearDown: true, gearExtension: 1, gearCompression: 0, brakes: false, onGround: true, stalled: false }); state.pos.set(0, 1.62, 760); }
-
-    window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-      if (!keys[e.code]) {
-        if (e.code === 'KeyF') cycleFlaps();
-        if (e.code === 'KeyG') toggleGear();
-        if (e.code === 'KeyB') state.brakes = !state.brakes;
-        if (e.code === 'KeyR') resetAircraft();
-      }
-      keys[e.code] = true;
-    });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-    document.querySelectorAll('.touch-btn[data-control]').forEach((btn) => {
-      const c = btn.dataset.control;
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); touchHold[c] = true; btn.classList.add('active'); });
-      const end = (e) => { e.preventDefault(); touchHold[c] = false; btn.classList.remove('active'); };
-      btn.addEventListener('pointerup', end); btn.addEventListener('pointercancel', end); btn.addEventListener('pointerleave', end);
-    });
-    document.querySelectorAll('.touch-btn[data-action]').forEach((btn) => {
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); const a = btn.dataset.action; if (a === 'flap') cycleFlaps(); if (a === 'gear') toggleGear(); if (a === 'reset') resetAircraft(); });
-    });
-    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
-
-    const ui = { ias: document.getElementById('val-ias'), alt: document.getElementById('val-alt'), vs: document.getElementById('val-vs'), hdg: document.getElementById('val-hdg'), thr: document.getElementById('val-thr'), barThr: document.getElementById('bar-thr'), flaps: document.getElementById('val-flaps'), gear: document.getElementById('val-gear'), brake: document.getElementById('val-brake'), banner: document.getElementById('status-banner'), horizonInner: document.getElementById('horizon-inner') };
-
-    function stepPhysics(dt) {
-      const pitchIn = (keys['KeyS'] || keys['ArrowDown'] || touchHold.pitchDown ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] || touchHold.pitchUp ? 1 : 0);
-      const rollIn = (keys['KeyD'] || keys['ArrowRight'] || touchHold.rollRight ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] || touchHold.rollLeft ? 1 : 0);
-      if (keys['ShiftLeft'] || keys['ShiftRight'] || touchHold.throttleUp) state.throttle = Math.min(1, state.throttle + dt * 0.45);
-      if (keys['ControlLeft'] || keys['ControlRight'] || touchHold.throttleDown) state.throttle = Math.max(0, state.throttle - dt * 0.45);
-      state.gearExtension = THREE.MathUtils.lerp(state.gearExtension, state.gearDown ? 1 : 0, Math.min(1, dt * 3.5));
-
-      const euler = new THREE.Euler(state.pitch, state.yaw, state.roll, 'YXZ');
-      const forward = new THREE.Vector3(0, 0, -1).applyEuler(euler).normalize();
-      const up = new THREE.Vector3(0, 1, 0).applyEuler(euler).normalize();
-      const speed = state.vel.length();
-      const rho = 1.225 * Math.exp(-Math.max(0, state.pos.y) / 8500);
-      const q = 0.5 * rho * speed * speed;
-      const aoa = state.pitch - Math.atan2(state.vel.y, Math.max(1, Math.hypot(state.vel.x, state.vel.z)));
-      state.stalled = !state.onGround && speed > 16 && Math.abs(aoa) > (0.25 - state.flapsDeg * 0.0012);
-      let cl = THREE.MathUtils.clamp((0.24 + aoa * 4.4 + state.flapsDeg * 0.011) * (state.stalled ? 0.42 : 1), -0.7, 1.75);
-      const cd = 0.034 + cl * cl * 0.055 + state.flapsDeg * 0.0014 + state.gearExtension * 0.022;
-      const terrainY = getTerrainHeight(state.pos.x, state.pos.z);
-      const hag = Math.max(0, state.pos.y - terrainY - 1.56);
-      const gEff = hag < 10 ? 1 + (1 - hag / 10) * 0.22 : 1;
-
-      const totalF = new THREE.Vector3()
-        .addScaledVector(forward, state.throttle * 16500)
-        .addScaledVector(up, q * 16.2 * cl * gEff)
-        .add(speed > 0.1 ? state.vel.clone().normalize().multiplyScalar(-q * 16.2 * cd) : new THREE.Vector3())
-        .add(new THREE.Vector3(Math.sin(performance.now() * 0.00045 + state.pos.z * 0.003) * 1.4, -1250 * GRAVITY, Math.cos(performance.now() * 0.00038 + state.pos.x * 0.003) * 1.1));
-
-      state.vel.addScaledVector(totalF.divideScalar(1250), dt);
-      const auth = THREE.MathUtils.clamp(speed / 34, 0.12, 1.0);
-      state.pitchRate = THREE.MathUtils.lerp(state.pitchRate, pitchIn * 1.15 * auth, Math.min(1, dt * 6));
-      state.rollRate = THREE.MathUtils.lerp(state.rollRate, -rollIn * 1.85 * auth, Math.min(1, dt * 7));
-      state.yawRate = THREE.MathUtils.lerp(state.yawRate, (-rollIn * 0.48 - Math.sin(state.roll) * 0.42) * auth, Math.min(1, dt * 5));
-      state.pitch = THREE.MathUtils.clamp(state.pitch + state.pitchRate * dt, -1.15, 1.15);
-      state.roll = THREE.MathUtils.clamp(state.roll + state.rollRate * dt, -1.55, 1.55);
-      state.yaw += state.yawRate * dt;
-      state.pos.addScaledVector(state.vel, dt);
-
-      const gY = terrainY + 1.56;
-      if (state.pos.y <= gY && state.gearExtension > 0.75) {
-        const imp = Math.min(0, state.vel.y);
-        state.pos.y = gY;
-        state.gearCompression = THREE.MathUtils.clamp(-imp * 0.08, 0, 0.25);
-        state.vel.y = !state.onGround && imp < -1.5 ? Math.max(0, -imp * 0.15) : 0;
-        state.onGround = true;
-        state.pitch = THREE.MathUtils.lerp(state.pitch, 0.02, Math.min(1, dt * 8));
-        state.roll = THREE.MathUtils.lerp(state.roll, 0, Math.min(1, dt * 10));
-        const hDir = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
-        const rDir = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
-        const fSpd = state.vel.dot(hDir), sSpd = state.vel.dot(rDir);
-        const bDec = state.brakes ? 14 : 0.45;
-        const nSpd = fSpd > 0 ? Math.max(0, fSpd - bDec * dt) : Math.min(0, fSpd + bDec * dt);
-        state.vel.copy(hDir).multiplyScalar(nSpd).addScaledVector(rDir, sSpd * Math.max(0, 1 - dt * 10));
-        if (Math.abs(nSpd) > 0.5) state.yaw -= rollIn * 0.75 * dt * Math.sign(nSpd);
-      } else if (state.pos.y <= terrainY + 0.55) {
-        state.pos.y = terrainY + 0.55; state.vel.multiplyScalar(Math.max(0, 1 - dt * 3.5)); state.vel.y = Math.max(0, state.vel.y); state.onGround = true;
-      } else {
-        state.onGround = false; state.gearCompression = THREE.MathUtils.lerp(state.gearCompression, 0, Math.min(1, dt * 6));
-      }
-
-      aircraft.position.copy(state.pos); aircraft.rotation.set(state.pitch, state.yaw, state.roll, 'YXZ');
-      gearGroup.position.y = (1 - state.gearExtension) * 0.75 + state.gearCompression;
-      gearGroup.scale.setScalar(0.35 + 0.65 * state.gearExtension);
-      state.propAngle += (((240 + state.throttle * 2450) / 60) * Math.PI * 2) * dt;
-      propellerGroup.rotation.z = state.propAngle;
-
-      sunLight.position.set(state.pos.x + 260, state.pos.y + 420, state.pos.z + 210);
-      sunLight.target.position.copy(state.pos); sunLight.target.updateMatrixWorld();
-
-      const cOff = new THREE.Vector3(0, 3.8, 12.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw);
-      const dPos = state.pos.clone().add(cOff);
-      const cMin = getTerrainHeight(dPos.x, dPos.z) + 1.8;
-      if (dPos.y < cMin) dPos.y = cMin;
-      camera.position.lerp(dPos, Math.min(1, dt * 8));
-      camera.lookAt(state.pos.clone().add(new THREE.Vector3(0, 1.1, -6).applyAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw)));
-
-      ui.ias.textContent = `${Math.round(speed * MPS_TO_KNOTS)} kt`;
-      ui.alt.textContent = `${Math.round(Math.max(0, state.pos.y - terrainY) * M_TO_FEET)} ft`;
-      const vs = Math.round(state.vel.y * M_TO_FEET * 60);
-      ui.vs.textContent = `${vs >= 0 ? '+' : ''}${vs} fpm`;
-      ui.hdg.textContent = `${String(Math.round(((THREE.MathUtils.radToDeg(-state.yaw) % 360) + 360) % 360)).padStart(3, '0')}°`;
-      const tPct = Math.round(state.throttle * 100);
-      ui.thr.textContent = `${tPct}%`; ui.barThr.style.width = `${tPct}%`;
-      ui.flaps.textContent = `${state.flapsDeg}°`; ui.gear.textContent = state.gearDown ? 'DOWN' : 'UP'; ui.brake.textContent = state.brakes ? 'ON' : 'OFF';
-      ui.banner.textContent = state.stalled ? 'STALL WARNING' : state.onGround ? 'ON GROUND' : 'AIRBORNE';
-      ui.banner.className = state.stalled ? 'stall' : state.onGround ? '' : 'airborne';
-      const pPx = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(state.pitch) * 2.2, -75, 75);
-      ui.horizonInner.style.transform = `translateY(${pPx}px) rotate(${-THREE.MathUtils.radToDeg(state.roll)}deg)`;
-    }
-
-    let last = performance.now();
-    function animate(now) {
-      requestAnimationFrame(animate);
-      stepPhysics(Math.min(0.05, Math.max(0.001, (now - last) / 1000)));
-      last = now;
-      renderer.render(scene, camera);
-    }
-    requestAnimationFrame(animate);
-  </script>
-</body>
-</html>
-EOF
-          fi
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.10.2
-
-      - name: Grant execute permission for gradle
-        run: chmod +x gradlew || true
-
-      - name: Assemble Debug APK
-        run: gradle assembleDebug --stacktrace
-
-      - name: Upload Debug APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AeroSim3D-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+            <!doctype html>
+            <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+              <title>AeroSim 3D - Prompt 1</title>
+              <style>
+                * { box-sizing: border-box; user-select: none; touch-action: none; }
+                html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87b7e8; font-family: sans-serif; }
+                #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+                .panel { position: absolute; background: rgba(12,18,28,0.55); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 10px; font-size: 13px; }
+                #tl { top: 12px; left: 12px; }
+                #bl { bottom: 12px; left: 12px; }
+                #horizon { position: absolute; top: 50%; left: 50%; width: 160px; height: 160px; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid #fff; overflow: hidden; }
+                #h-inner { width: 100%; height: 100%; transform-origin: center; }
+                #h-sky { height: 50%; background: rgba(52,132,214,0.5); border-bottom: 2px solid #fff; }
+                #h-gnd { height: 50%; background: rgba(110,82,48,0.5); }
+                .btn { position: fixed; pointer-events: auto; background: rgba(16,24,38,0.65); border: 1px solid rgba(255,255,255,0.3); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 12px; font-weight: 700; }
+              </style>
+            </head>
+            <body>
+              <div id="hud">
+                <div id="tl" class="panel">
+                  <div>IAS: <span id="ias">0 kt</span></div>
+                  <div>ALT: <span id="alt">0 ft</span></div>
+                  <div>V/S: <span id="vs">0 fpm</span></div>
+                  <div>HDG: <span id="hdg">000°</span></div>
+                  <div id="st">ON GROUND</div>
+                </div>
+                <div id="horizon"><div id="h-inner"><div id="h-sky"></div><div id="h-gnd"></div></div></div>
+                <div id="bl" class="panel">
+                  <div>THR: <span id="thr">0%</span></div>
+                  <div>FLAPS: <span id="flp">0°</span></div>
+                  <div>GEAR: <span id="ger">DOWN</span></div>
+                  <div>BRAKE: <span id="brk">OFF</span></div>
+                </div>
+              </div>
+              <div class="btn" style="bottom:68px;left:165px" data-k="pitchUp">PITCH DN</div>
+              <div class="btn" style="bottom:18px;left:165px" data-k="pitchDn">PITCH UP</div>
+              <div class="btn" style="bottom:18px;left:105px" data-k="rollL">ROLL L</div>
+              <div class="btn" style="bottom:18px;left:225px" data-k="rollR">ROLL R</div>
+              <div class="btn" style="bottom:68px;right:16px" data-k="thrUp">THR +</div>
+              <div class="btn" style="bottom:18px;right:16px" data-k="thrDn">THR -</div>
+              <div class="btn" style="bottom:18px;right:92px" data-a="flap">FLAPS</div>
+              <div class="btn" style="bottom:18px;right:168px" data-a="gear">GEAR</div>
+              <div class="btn" style="bottom:18px;right:236px" data-a="rst
