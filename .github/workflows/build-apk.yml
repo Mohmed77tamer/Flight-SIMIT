@@ -40,172 +40,136 @@ jobs:
             mkdir -p app/src/main/assets app/src/main/java/com/boyiolye/flightsim app/src/main/res/values
 
             cat << 'EOF' > settings.gradle.kts
-            pluginManagement {
-              repositories {
-                google()
-                mavenCentral()
-                gradlePluginPortal()
-              }
-            }
-            dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                google()
-                mavenCentral()
-              }
-            }
-            rootProject.name = "AeroSim3D"
-            include(":app")
-            EOF
+pluginManagement {
+  repositories {
+    google()
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+dependencyResolutionManagement {
+  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+  repositories {
+    google()
+    mavenCentral()
+  }
+}
+rootProject.name = "AeroSim3D"
+include(":app")
+EOF
 
             cat << 'EOF' > build.gradle.kts
-            plugins {
-              id("com.android.application") version "8.7.2" apply false
-              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
-            }
-            EOF
+plugins {
+  id("com.android.application") version "8.7.2" apply false
+  id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+}
+EOF
 
             cat << 'EOF' > gradle.properties
-            org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-            android.useAndroidX=true
-            kotlin.code.style=official
-            EOF
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+EOF
 
             cat << 'EOF' > app/build.gradle.kts
-            plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-            }
-            android {
-              namespace = "com.boyiolye.flightsim"
-              compileSdk = 34
-              defaultConfig {
-                applicationId = "com.boyiolye.flightsim"
-                minSdk = 24
-                targetSdk = 34
-                versionCode = 1
-                versionName = "0.1.0-p1"
-              }
-              compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_17
-                targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions {
-                jvmTarget = "17"
-              }
-            }
-            dependencies {
-              implementation("androidx.core:core-ktx:1.13.1")
-              implementation("androidx.appcompat:appcompat:1.7.0")
-              implementation("com.google.android.material:material:1.12.0")
-            }
-            EOF
+plugins {
+  id("com.android.application")
+  id("org.jetbrains.kotlin.android")
+}
+android {
+  namespace = "com.boyiolye.flightsim"
+  compileSdk = 34
+  defaultConfig {
+    applicationId = "com.boyiolye.flightsim"
+    minSdk = 24
+    targetSdk = 34
+    versionCode = 1
+    versionName = "0.1.0-p1"
+  }
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+  kotlinOptions {
+    jvmTarget = "17"
+  }
+}
+dependencies {
+  implementation("androidx.core:core-ktx:1.13.1")
+  implementation("androidx.appcompat:appcompat:1.7.0")
+  implementation("com.google.android.material:material:1.12.0")
+}
+EOF
 
             cat << 'EOF' > app/src/main/res/values/strings.xml
-            <?xml version="1.0" encoding="utf-8"?>
-            <resources>
-              <string name="app_name">AeroSim 3D</string>
-            </resources>
-            EOF
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">AeroSim 3D</string>
+</resources>
+EOF
 
             cat << 'EOF' > app/src/main/AndroidManifest.xml
-            <?xml version="1.0" encoding="utf-8"?>
-            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <application
-                android:label="@string/app_name"
-                android:theme="@style/Theme.AppCompat.NoActionBar"
-                android:usesCleartextTraffic="true">
-                <activity
-                  android:name=".MainActivity"
-                  android:configChanges="orientation|screenSize|keyboardHidden"
-                  android:exported="true"
-                  android:screenOrientation="landscape">
-                  <intent-filter>
-                    <action android:name="android.intent.action.MAIN" />
-                    <category android:name="android.intent.category.LAUNCHER" />
-                  </intent-filter>
-                </activity>
-              </application>
-            </manifest>
-            EOF
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <application
+    android:label="@string/app_name"
+    android:theme="@style/Theme.AppCompat.NoActionBar"
+    android:usesCleartextTraffic="true">
+    <activity
+      android:name=".MainActivity"
+      android:configChanges="orientation|screenSize|keyboardHidden"
+      android:exported="true"
+      android:screenOrientation="landscape">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
+EOF
 
             cat << 'EOF' > app/src/main/java/com/boyiolye/flightsim/MainActivity.kt
-            package com.boyiolye.flightsim
+package com.boyiolye.flightsim
 
-            import android.annotation.SuppressLint
-            import android.os.Bundle
-            import android.webkit.WebChromeClient
-            import android.webkit.WebSettings
-            import android.webkit.WebView
-            import android.webkit.WebViewClient
-            import androidx.appcompat.app.AppCompatActivity
+import android.annotation.SuppressLint
+import android.os.Bundle
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.appcompat.app.AppCompatActivity
 
-            class MainActivity : AppCompatActivity() {
-              private lateinit var webView: WebView
+class MainActivity : AppCompatActivity() {
+  private lateinit var webView: WebView
 
-              @SuppressLint("SetJavaScriptEnabled")
-              override fun onCreate(savedInstanceState: Bundle?) {
-                super.onCreate(savedInstanceState)
-                webView = WebView(this)
-                setContentView(webView)
-                val settings = webView.settings
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.allowFileAccess = true
-                settings.mediaPlaybackRequiresUserGesture = false
-                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                webView.webViewClient = WebViewClient()
-                webView.webChromeClient = WebChromeClient()
-                webView.loadUrl("file:///android_asset/index.html")
-              }
-            }
-            EOF
+  @SuppressLint("SetJavaScriptEnabled")
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    webView = WebView(this)
+    setContentView(webView)
+    val settings = webView.settings
+    settings.javaScriptEnabled = true
+    settings.domStorageEnabled = true
+    settings.allowFileAccess = true
+    settings.mediaPlaybackRequiresUserGesture = false
+    settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+    webView.webViewClient = WebViewClient()
+    webView.webChromeClient = WebChromeClient()
+    webView.loadUrl("file:///android_asset/index.html")
+  }
+}
+EOF
 
             cat << 'EOF' > app/src/main/assets/index.html
-            <!doctype html>
-            <html lang="en">
-            <head>
-              <meta charset="utf-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-              <title>AeroSim 3D - Prompt 1</title>
-              <style>
-                * { box-sizing: border-box; user-select: none; touch-action: none; }
-                html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87b7e8; font-family: sans-serif; }
-                #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
-                .panel { position: absolute; background: rgba(12,18,28,0.55); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 10px; font-size: 13px; }
-                #tl { top: 12px; left: 12px; }
-                #bl { bottom: 12px; left: 12px; }
-                #horizon { position: absolute; top: 50%; left: 50%; width: 160px; height: 160px; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid #fff; overflow: hidden; }
-                #h-inner { width: 100%; height: 100%; transform-origin: center; }
-                #h-sky { height: 50%; background: rgba(52,132,214,0.5); border-bottom: 2px solid #fff; }
-                #h-gnd { height: 50%; background: rgba(110,82,48,0.5); }
-                .btn { position: fixed; pointer-events: auto; background: rgba(16,24,38,0.65); border: 1px solid rgba(255,255,255,0.3); color: #fff; border-radius: 8px; padding: 10px 12px; font-size: 12px; font-weight: 700; }
-              </style>
-            </head>
-            <body>
-              <div id="hud">
-                <div id="tl" class="panel">
-                  <div>IAS: <span id="ias">0 kt</span></div>
-                  <div>ALT: <span id="alt">0 ft</span></div>
-                  <div>V/S: <span id="vs">0 fpm</span></div>
-                  <div>HDG: <span id="hdg">000°</span></div>
-                  <div id="st">ON GROUND</div>
-                </div>
-                <div id="horizon"><div id="h-inner"><div id="h-sky"></div><div id="h-gnd"></div></div></div>
-                <div id="bl" class="panel">
-                  <div>THR: <span id="thr">0%</span></div>
-                  <div>FLAPS: <span id="flp">0°</span></div>
-                  <div>GEAR: <span id="ger">DOWN</span></div>
-                  <div>BRAKE: <span id="brk">OFF</span></div>
-                </div>
-              </div>
-              <div class="btn" style="bottom:68px;left:165px" data-k="pitchUp">PITCH DN</div>
-              <div class="btn" style="bottom:18px;left:165px" data-k="pitchDn">PITCH UP</div>
-              <div class="btn" style="bottom:18px;left:105px" data-k="rollL">ROLL L</div>
-              <div class="btn" style="bottom:18px;left:225px" data-k="rollR">ROLL R</div>
-              <div class="btn" style="bottom:68px;right:16px" data-k="thrUp">THR +</div>
-              <div class="btn" style="bottom:18px;right:16px" data-k="thrDn">THR -</div>
-              <div class="btn" style="bottom:18px;right:92px" data-a="flap">FLAPS</div>
-              <div class="btn" style="bottom:18px;right:168px" data-a="gear">GEAR</div>
-              <div class="btn" style="bottom:18px;right:236px" data-a="rst
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AeroSim 3D - Prompt 1</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; touch-action: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87b7e8; font-family: sans-serif; }
+    #hud
